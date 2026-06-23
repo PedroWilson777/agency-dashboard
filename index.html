@@ -1,0 +1,1048 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Agência IA — Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+
+    * { font-family: 'Inter', sans-serif; }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #111827; }
+    ::-webkit-scrollbar-thumb { background: #374151; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #4b5563; }
+
+    .sidebar-link { transition: all 0.2s ease; }
+    .sidebar-link:hover { background: rgba(139,92,246,0.15); color: #a78bfa; }
+    .sidebar-link.active { background: rgba(139,92,246,0.2); color: #a78bfa; border-left: 3px solid #8b5cf6; }
+
+    .stat-card { transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .stat-card:hover { transform: translateY(-2px); box-shadow: 0 8px 30px rgba(139,92,246,0.15); }
+
+    .kanban-card { transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .kanban-card:hover { transform: translateY(-2px); box-shadow: 0 4px 20px rgba(0,0,0,0.4); }
+
+    .badge { display: inline-flex; align-items: center; padding: 2px 10px; border-radius: 9999px; font-size: 11px; font-weight: 600; letter-spacing: 0.03em; }
+
+    .bar-chart-bar { transition: height 0.8s cubic-bezier(0.34, 1.56, 0.64, 1); }
+
+    .metric-card { transition: all 0.2s ease; }
+    .metric-card:hover { box-shadow: 0 4px 20px rgba(139,92,246,0.2); }
+
+    .pulse-dot { animation: pulse 2s infinite; }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+
+    .gradient-text {
+      background: linear-gradient(135deg, #8b5cf6, #a78bfa);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .progress-bar { height: 4px; border-radius: 2px; background: #1f2937; overflow: hidden; }
+    .progress-fill { height: 100%; border-radius: 2px; transition: width 1s ease; }
+
+    .table-row { transition: background 0.15s ease; }
+    .table-row:hover { background: rgba(139,92,246,0.06); }
+
+    .action-btn { transition: all 0.15s ease; }
+    .action-btn:hover { transform: scale(1.05); }
+
+    .expandable-content { overflow: hidden; transition: max-height 0.3s ease; }
+
+    .glow-purple { box-shadow: 0 0 20px rgba(139,92,246,0.3); }
+
+    /* Skeleton shimmer */
+    @keyframes shimmer {
+      0% { background-position: -200% 0; }
+      100% { background-position: 200% 0; }
+    }
+    .skeleton {
+      background: linear-gradient(90deg, #1f2937 25%, #374151 50%, #1f2937 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.5s infinite;
+      border-radius: 8px;
+    }
+    .skeleton-card {
+      background: #1a2030;
+      border: 1px solid #2d3748;
+      border-radius: 16px;
+      padding: 20px;
+      min-height: 120px;
+    }
+
+    /* Modal */
+    .modal-overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.7);
+      display: flex; align-items: center; justify-content: center;
+      z-index: 50; backdrop-filter: blur(4px);
+      opacity: 0; pointer-events: none; transition: opacity 0.2s;
+    }
+    .modal-overlay.open { opacity: 1; pointer-events: all; }
+    .modal-box {
+      background: #111827; border: 1px solid #374151;
+      border-radius: 20px; padding: 32px; width: 480px; max-width: 95vw;
+      max-height: 90vh; overflow-y: auto;
+      transform: translateY(12px); transition: transform 0.2s;
+    }
+    .modal-overlay.open .modal-box { transform: translateY(0); }
+
+    .form-input {
+      width: 100%; background: #1f2937; border: 1px solid #374151;
+      border-radius: 10px; padding: 10px 14px; color: #e5e7eb;
+      font-size: 14px; outline: none; transition: border-color 0.15s;
+    }
+    .form-input:focus { border-color: #8b5cf6; }
+    .form-label { display: block; font-size: 12px; font-weight: 600; color: #9ca3af; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.05em; }
+
+    /* Alert banner */
+    #alerts-banner { display: none; }
+    #alerts-banner.visible { display: block; }
+  </style>
+</head>
+<body class="bg-gray-900 text-gray-100 min-h-screen flex">
+
+  <!-- ===================== MODALS ===================== -->
+
+  <!-- New Client Modal -->
+  <div id="modal-new-client" class="modal-overlay" onclick="if(event.target===this)closeModal('new-client')">
+    <div class="modal-box">
+      <div class="flex items-center justify-between mb-6">
+        <h3 class="text-lg font-bold text-white">Novo Cliente</h3>
+        <button onclick="closeModal('new-client')" class="text-gray-500 hover:text-white transition-colors">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <form id="form-new-client" class="space-y-4" onsubmit="submitNewClient(event)">
+        <div>
+          <label class="form-label">Nome do Cliente *</label>
+          <input type="text" name="name" class="form-input" placeholder="Ex: Barbearia do João" required />
+        </div>
+        <div>
+          <label class="form-label">Segmento</label>
+          <input type="text" name="segment" class="form-input" placeholder="Ex: Barbearia, Academia, Odontologia..." />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="form-label">Pacote</label>
+            <select name="package" class="form-input">
+              <option value="starter">Starter</option>
+              <option value="growth">Growth</option>
+              <option value="premium">Premium</option>
+              <option value="site">Site + SEO</option>
+              <option value="custom">Personalizado</option>
+            </select>
+          </div>
+          <div>
+            <label class="form-label">Valor Mensal (R$)</label>
+            <input type="number" name="monthly_value" class="form-input" placeholder="997" min="0" step="1" />
+          </div>
+        </div>
+        <div>
+          <label class="form-label">Etapa do Pipeline</label>
+          <select name="stage" class="form-input">
+            <option value="lead">Lead</option>
+            <option value="qualificado">Qualificado</option>
+            <option value="proposta">Proposta</option>
+            <option value="negociacao">Negociação</option>
+            <option value="ativo">Ativo</option>
+            <option value="recorrente">Recorrente</option>
+          </select>
+        </div>
+        <div>
+          <label class="form-label">Canais</label>
+          <input type="text" name="channels" class="form-input" placeholder="Ex: instagram, tiktok, site, seo" />
+        </div>
+        <div>
+          <label class="form-label">Notas</label>
+          <textarea name="notes" class="form-input" rows="3" placeholder="Observações sobre o cliente..."></textarea>
+        </div>
+        <div id="form-error" class="text-red-400 text-sm hidden"></div>
+        <div class="flex gap-3 pt-2">
+          <button type="button" onclick="closeModal('new-client')" class="flex-1 px-4 py-2.5 rounded-xl text-sm font-medium text-gray-400 bg-gray-800 hover:bg-gray-700 transition-colors">Cancelar</button>
+          <button type="submit" id="btn-submit-client" class="flex-1 px-4 py-2.5 rounded-xl text-sm font-medium text-white transition-colors" style="background:linear-gradient(135deg,#8b5cf6,#7c3aed);">
+            Criar Cliente
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Metrics Modal -->
+  <div id="modal-metrics" class="modal-overlay" onclick="if(event.target===this)closeModal('metrics')">
+    <div class="modal-box">
+      <div class="flex items-center justify-between mb-6">
+        <div>
+          <h3 class="text-lg font-bold text-white">Atualizar Métricas</h3>
+          <p id="metrics-client-name" class="text-sm text-gray-500 mt-0.5"></p>
+        </div>
+        <button onclick="closeModal('metrics')" class="text-gray-500 hover:text-white transition-colors">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <form id="form-metrics" class="space-y-4" onsubmit="submitMetrics(event)">
+        <input type="hidden" id="metrics-client-id" />
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="form-label">Seguidores</label>
+            <input type="number" name="followers" class="form-input" placeholder="0" min="0" />
+          </div>
+          <div>
+            <label class="form-label">Alcance</label>
+            <input type="number" name="reach" class="form-input" placeholder="0" min="0" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="form-label">Engajamento (%)</label>
+            <input type="number" name="engagement" class="form-input" placeholder="0.0" min="0" max="100" step="0.1" />
+          </div>
+          <div>
+            <label class="form-label">ROAS</label>
+            <input type="number" name="roas" class="form-input" placeholder="0.0" min="0" step="0.1" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="form-label">Posts</label>
+            <input type="number" name="posts" class="form-input" placeholder="0" min="0" />
+          </div>
+          <div>
+            <label class="form-label">Stories</label>
+            <input type="number" name="stories" class="form-input" placeholder="0" min="0" />
+          </div>
+        </div>
+        <div>
+          <label class="form-label">Sessões Orgânicas</label>
+          <input type="number" name="organic_sessions" class="form-input" placeholder="0" min="0" />
+        </div>
+        <div>
+          <label class="form-label">Notas</label>
+          <input type="text" name="notes" class="form-input" placeholder="Observações sobre o mês..." />
+        </div>
+        <div id="metrics-error" class="text-red-400 text-sm hidden"></div>
+        <div class="flex gap-3 pt-2">
+          <button type="button" onclick="closeModal('metrics')" class="flex-1 px-4 py-2.5 rounded-xl text-sm font-medium text-gray-400 bg-gray-800 hover:bg-gray-700 transition-colors">Cancelar</button>
+          <button type="submit" class="flex-1 px-4 py-2.5 rounded-xl text-sm font-medium text-white transition-colors" style="background:linear-gradient(135deg,#10b981,#059669);">
+            Salvar Métricas
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- SIDEBAR -->
+  <aside class="w-64 bg-gray-950 border-r border-gray-800 fixed top-0 left-0 h-screen flex flex-col z-20" style="background:#0a0a0f;">
+    <div class="px-6 py-6 border-b border-gray-800">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl flex items-center justify-center glow-purple" style="background: linear-gradient(135deg,#8b5cf6,#6d28d9);">
+          <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+          </svg>
+        </div>
+        <div>
+          <p class="font-bold text-white text-sm leading-tight">Agência IA</p>
+          <p class="text-gray-500 text-xs">Marketing Digital</p>
+        </div>
+      </div>
+    </div>
+
+    <nav class="flex-1 px-3 py-6 space-y-1">
+      <p class="text-gray-600 text-xs font-semibold uppercase tracking-widest px-3 mb-3">Principal</p>
+      <a href="#dashboard" class="sidebar-link active flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7h18M3 12h18M3 17h18"/></svg>
+        Dashboard
+      </a>
+      <a href="#pipeline" class="sidebar-link flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-gray-400">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0"/></svg>
+        Clientes
+      </a>
+      <a href="#metricas" class="sidebar-link flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-gray-400">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+        Métricas
+      </a>
+      <a href="#receita" class="sidebar-link flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-gray-400">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        Financeiro
+      </a>
+
+      <p class="text-gray-600 text-xs font-semibold uppercase tracking-widest px-3 mb-3 mt-6">Ferramentas</p>
+      <a href="#" class="sidebar-link flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-gray-400">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+        Agenda
+      </a>
+      <a href="#" class="sidebar-link flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-gray-400">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+        Relatórios
+      </a>
+    </nav>
+
+    <div class="px-4 py-4 border-t border-gray-800">
+      <div class="bg-gray-900 rounded-xl p-3">
+        <div class="flex items-center gap-2 mb-2">
+          <div class="w-2 h-2 rounded-full bg-green-400 pulse-dot"></div>
+          <span class="text-xs text-gray-400 font-medium">API Conectada</span>
+        </div>
+        <p class="text-xs text-gray-600">localhost:3001</p>
+        <div class="mt-2 flex items-center gap-1">
+          <div id="api-status-dot" class="w-1.5 h-1.5 rounded-full bg-gray-600"></div>
+          <span id="api-status-text" class="text-xs text-gray-600">Verificando...</span>
+        </div>
+      </div>
+      <div class="mt-3 flex items-center gap-2 px-1">
+        <div class="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold text-white" style="background: linear-gradient(135deg,#8b5cf6,#6d28d9);">P</div>
+        <div>
+          <p class="text-xs font-semibold text-white">Pedro</p>
+          <p class="text-xs text-gray-500">Owner</p>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN CONTENT -->
+  <main class="ml-64 flex-1 overflow-y-auto min-h-screen">
+
+    <!-- Alerts Banner -->
+    <div id="alerts-banner" class="border-b border-amber-800 px-8 py-3" style="background:rgba(120,53,15,0.3);">
+      <div id="alerts-list" class="space-y-1"></div>
+    </div>
+
+    <!-- Top bar -->
+    <div class="sticky top-0 z-10 bg-gray-900 border-b border-gray-800 px-8 py-4 flex items-center justify-between" style="background:rgba(17,24,39,0.95);backdrop-filter:blur(12px);">
+      <div>
+        <h1 class="text-lg font-bold text-white">Dashboard</h1>
+        <p class="text-xs text-gray-500">Segunda, 23 de Junho de 2026 · <span id="last-refresh" class="text-gray-600">Carregando...</span></p>
+      </div>
+      <div class="flex items-center gap-3">
+        <button onclick="openModal('new-client')" class="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-gray-400 bg-gray-800 hover:bg-gray-700 transition-colors">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+          Novo Cliente
+        </button>
+        <button onclick="refreshAll()" class="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-white transition-colors" style="background: linear-gradient(135deg,#8b5cf6,#7c3aed);">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+          Atualizar
+        </button>
+      </div>
+    </div>
+
+    <div class="px-8 py-8 space-y-10" id="dashboard">
+
+      <!-- ===================== SECTION 1: STATS ===================== -->
+      <section>
+        <div id="stats-grid" class="grid grid-cols-4 gap-5">
+          <!-- skeleton placeholders -->
+          <div class="skeleton-card"><div class="skeleton h-4 w-16 mb-4"></div><div class="skeleton h-8 w-28 mb-2"></div><div class="skeleton h-3 w-24"></div></div>
+          <div class="skeleton-card"><div class="skeleton h-4 w-16 mb-4"></div><div class="skeleton h-8 w-16 mb-2"></div><div class="skeleton h-3 w-24"></div></div>
+          <div class="skeleton-card"><div class="skeleton h-4 w-20 mb-4"></div><div class="skeleton h-8 w-12 mb-2"></div><div class="skeleton h-3 w-32"></div></div>
+          <div class="skeleton-card"><div class="skeleton h-4 w-20 mb-4"></div><div class="skeleton h-8 w-28 mb-2"></div><div class="skeleton h-3 w-28"></div></div>
+        </div>
+      </section>
+
+      <!-- ===================== SECTION 2: PIPELINE KANBAN ===================== -->
+      <section id="pipeline">
+        <div class="flex items-center justify-between mb-5">
+          <div>
+            <h2 class="text-lg font-bold text-white">Pipeline de Clientes</h2>
+            <p id="pipeline-subtitle" class="text-gray-500 text-sm mt-0.5">Carregando...</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="text-xs text-gray-500">Pipeline MRR potencial:</span>
+            <span id="pipeline-mrr" class="text-sm font-bold text-purple-400">—</span>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto pb-4">
+          <div id="kanban-board" class="flex gap-4 min-w-max">
+            <!-- Filled by JS -->
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================== SECTION 3: TABELA DE CLIENTES ===================== -->
+      <section>
+        <div class="flex items-center justify-between mb-5">
+          <div>
+            <h2 class="text-lg font-bold text-white">Clientes Ativos</h2>
+            <p class="text-gray-500 text-sm mt-0.5">Visão detalhada de todos os clientes</p>
+          </div>
+          <div class="relative">
+            <svg class="w-4 h-4 text-gray-500 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+            <input type="text" id="client-search" placeholder="Buscar cliente..." oninput="filterClients(this.value)" class="pl-9 pr-4 py-2 bg-gray-800 border border-gray-700 rounded-lg text-sm text-gray-300 placeholder-gray-600 focus:outline-none focus:border-purple-500 w-52" />
+          </div>
+        </div>
+
+        <div class="bg-gray-800 rounded-2xl border border-gray-700 overflow-hidden">
+          <table class="w-full">
+            <thead>
+              <tr class="border-b border-gray-700">
+                <th class="text-left px-6 py-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">Cliente</th>
+                <th class="text-left px-6 py-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">Canais</th>
+                <th class="text-left px-6 py-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">Etapa</th>
+                <th class="text-left px-6 py-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">Valor/mês</th>
+                <th class="text-left px-6 py-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">Pacote</th>
+                <th class="px-6 py-4"></th>
+              </tr>
+            </thead>
+            <tbody id="clients-table-body" class="divide-y divide-gray-700">
+              <tr><td colspan="6" class="px-6 py-8 text-center"><div class="skeleton h-5 w-32 mx-auto"></div></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ===================== SECTION 4: METRICAS EXPANDABLE ===================== -->
+      <section id="metricas">
+        <div class="flex items-center justify-between mb-5">
+          <div>
+            <h2 class="text-lg font-bold text-white">Métricas por Cliente</h2>
+            <p class="text-gray-500 text-sm mt-0.5">Performance de redes sociais e resultados</p>
+          </div>
+          <span class="text-xs text-gray-600">Junho 2026</span>
+        </div>
+        <div id="metrics-section" class="space-y-4">
+          <div class="skeleton-card"><div class="skeleton h-4 w-48 mb-3"></div><div class="skeleton h-3 w-full mb-2"></div><div class="skeleton h-3 w-3/4"></div></div>
+        </div>
+      </section>
+
+      <!-- ===================== SECTION 5: RECEITA ===================== -->
+      <section id="receita">
+        <div class="grid grid-cols-3 gap-6">
+          <div class="col-span-2 bg-gray-800 rounded-2xl border border-gray-700 p-6">
+            <div class="flex items-center justify-between mb-6">
+              <div>
+                <h2 class="text-base font-bold text-white">Evolução do MRR</h2>
+                <p class="text-gray-500 text-sm mt-0.5">Últimos 6 meses</p>
+              </div>
+              <div class="text-right">
+                <p class="text-xs text-gray-500">Crescimento total</p>
+                <p class="text-lg font-bold text-green-400">+300%</p>
+              </div>
+            </div>
+            <div class="flex items-end justify-between gap-3 h-40">
+              <div class="flex-1 flex flex-col items-center gap-2"><span class="text-xs text-gray-500 font-medium">R$ 997</span><div class="w-full rounded-t-lg" style="height:25%;background:linear-gradient(180deg,#6d28d9,#4c1d95);"></div><span class="text-xs text-gray-600">Jan</span></div>
+              <div class="flex-1 flex flex-col items-center gap-2"><span class="text-xs text-gray-500 font-medium">R$ 997</span><div class="w-full rounded-t-lg" style="height:25%;background:linear-gradient(180deg,#6d28d9,#4c1d95);"></div><span class="text-xs text-gray-600">Fev</span></div>
+              <div class="flex-1 flex flex-col items-center gap-2"><span class="text-xs text-gray-500 font-medium">R$ 1.497</span><div class="w-full rounded-t-lg" style="height:37%;background:linear-gradient(180deg,#7c3aed,#5b21b6);"></div><span class="text-xs text-gray-600">Mar</span></div>
+              <div class="flex-1 flex flex-col items-center gap-2"><span class="text-xs text-gray-500 font-medium">R$ 2.497</span><div class="w-full rounded-t-lg" style="height:62%;background:linear-gradient(180deg,#8b5cf6,#6d28d9);"></div><span class="text-xs text-gray-600">Abr</span></div>
+              <div class="flex-1 flex flex-col items-center gap-2"><span class="text-xs text-gray-500 font-medium">R$ 3.497</span><div class="w-full rounded-t-lg" style="height:87%;background:linear-gradient(180deg,#a78bfa,#8b5cf6);"></div><span class="text-xs text-gray-600">Mai</span></div>
+              <div class="flex-1 flex flex-col items-center gap-2">
+                <span id="chart-mrr-label" class="text-xs font-bold text-purple-300">—</span>
+                <div class="w-full rounded-t-lg relative" style="height:100%;background:linear-gradient(180deg,#c4b5fd,#8b5cf6);">
+                  <div class="absolute top-0 left-0 right-0 h-0.5 rounded-full" style="background:rgba(196,181,253,0.8);box-shadow:0 0 8px rgba(196,181,253,0.8);"></div>
+                </div>
+                <span class="text-xs text-purple-400 font-semibold">Jun ★</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="space-y-4">
+            <div class="bg-gray-800 rounded-2xl border border-gray-700 p-5">
+              <p class="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-4">Resumo Financeiro</p>
+              <div class="space-y-3">
+                <div class="flex justify-between items-center">
+                  <span class="text-sm text-gray-400">MRR Atual</span>
+                  <span id="summary-mrr" class="text-sm font-bold text-white">—</span>
+                </div>
+                <div class="flex justify-between items-center">
+                  <span class="text-sm text-gray-400">MRR Potencial</span>
+                  <span id="summary-mrr-potential" class="text-sm font-bold text-purple-400">—</span>
+                </div>
+                <div class="h-px bg-gray-700"></div>
+                <div class="flex justify-between items-center">
+                  <span class="text-sm text-gray-400">Pipeline Value</span>
+                  <span id="summary-pipeline" class="text-sm font-bold text-amber-400">—</span>
+                </div>
+                <div class="flex justify-between items-center">
+                  <span class="text-sm text-gray-400">Total Clientes</span>
+                  <span id="summary-total-clients" class="text-sm font-bold text-gray-300">—</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="bg-gray-800 rounded-2xl border border-gray-700 p-5">
+              <p class="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-4">Meta Junho</p>
+              <div class="text-center mb-3">
+                <p class="text-3xl font-bold gradient-text">R$ 5.000</p>
+                <p class="text-xs text-gray-500 mt-1">MRR objetivo</p>
+              </div>
+              <div class="progress-bar mb-2">
+                <div id="goal-progress-bar" class="progress-fill" style="width:0%;background:linear-gradient(90deg,#8b5cf6,#a78bfa);"></div>
+              </div>
+              <div class="flex justify-between">
+                <span id="goal-pct" class="text-xs text-gray-600">0% atingido</span>
+                <span id="goal-remaining" class="text-xs text-gray-600">—</span>
+              </div>
+              <div class="mt-3 p-3 rounded-lg" style="background:rgba(139,92,246,0.1);border:1px solid rgba(139,92,246,0.2);">
+                <p class="text-xs text-purple-300">Fechar Coliseu Closefit = Meta batida</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+
+    <div class="px-8 py-6 border-t border-gray-800 mt-4">
+      <p class="text-xs text-gray-700 text-center">Agência IA Dashboard · Pedro · Junho 2026 · Powered by Claude AI · Auto-refresh 30s</p>
+    </div>
+
+  </main>
+
+  <script>
+    const API = 'http://localhost:3001';
+    let allClients = [];
+
+    // ─── Color helpers ────────────────────────────────────────────────────────
+
+    const STAGE_COLORS = {
+      lead:        { dot: '#6b7280', badge: 'rgba(107,114,128,0.2)', text: '#9ca3af', label: 'Lead' },
+      qualificado: { dot: '#3b82f6', badge: 'rgba(59,130,246,0.15)', text: '#60a5fa', label: 'Qualificado' },
+      proposta:    { dot: '#f59e0b', badge: 'rgba(245,158,11,0.15)', text: '#fbbf24', label: 'Proposta' },
+      negociacao:  { dot: '#f97316', badge: 'rgba(249,115,22,0.15)', text: '#fb923c', label: 'Negociação' },
+      ativo:       { dot: '#22c55e', badge: 'rgba(34,197,94,0.15)',  text: '#4ade80', label: 'Ativo' },
+      recorrente:  { dot: '#8b5cf6', badge: 'rgba(139,92,246,0.2)', text: '#c4b5fd', label: 'Recorrente' },
+    };
+
+    const PACKAGE_COLORS = {
+      starter:  { text: '#a78bfa', bg: 'rgba(139,92,246,0.15)' },
+      growth:   { text: '#fbbf24', bg: 'rgba(245,158,11,0.15)' },
+      premium:  { text: '#818cf8', bg: 'rgba(99,102,241,0.15)' },
+      site:     { text: '#34d399', bg: 'rgba(16,185,129,0.15)' },
+      custom:   { text: '#9ca3af', bg: 'rgba(107,114,128,0.15)' },
+    };
+
+    function initials(name) {
+      return name.split(' ').slice(0, 2).map(w => w[0]).join('').toUpperCase();
+    }
+
+    function avatarGradient(name) {
+      const gradients = [
+        'linear-gradient(135deg,#8b5cf6,#a78bfa)',
+        'linear-gradient(135deg,#f59e0b,#ef4444)',
+        'linear-gradient(135deg,#10b981,#06b6d4)',
+        'linear-gradient(135deg,#6366f1,#8b5cf6)',
+        'linear-gradient(135deg,#f97316,#fbbf24)',
+        'linear-gradient(135deg,#3b82f6,#06b6d4)',
+      ];
+      let hash = 0;
+      for (const c of name) hash = (hash * 31 + c.charCodeAt(0)) | 0;
+      return gradients[Math.abs(hash) % gradients.length];
+    }
+
+    function fmtCurrency(val) {
+      return 'R$ ' + Number(val).toLocaleString('pt-BR');
+    }
+
+    function stageInfo(stage) {
+      return STAGE_COLORS[stage] || STAGE_COLORS.lead;
+    }
+
+    // ─── API fetch helpers ────────────────────────────────────────────────────
+
+    async function apiFetch(path, opts = {}) {
+      const res = await fetch(API + path, opts);
+      const json = await res.json();
+      if (!res.ok || !json.success) throw new Error(json.error || json.errors?.join(', ') || 'API error');
+      return json.data;
+    }
+
+    // ─── Render: Stats ────────────────────────────────────────────────────────
+
+    function renderStats(d) {
+      const goal = 5000;
+      const pct = Math.min(100, Math.round((d.mrr / goal) * 100));
+
+      document.getElementById('stats-grid').innerHTML = `
+        <div class="stat-card bg-gray-800 rounded-2xl p-5 border border-gray-700 relative overflow-hidden">
+          <div class="absolute top-0 right-0 w-24 h-24 rounded-full opacity-5" style="background:radial-gradient(circle,#8b5cf6,transparent);transform:translate(30%,-30%);"></div>
+          <div class="flex items-start justify-between mb-4">
+            <div class="w-10 h-10 rounded-xl flex items-center justify-center" style="background:rgba(139,92,246,0.15);">
+              <svg class="w-5 h-5 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            </div>
+            <span class="badge" style="background:rgba(34,197,94,0.15);color:#4ade80;">Ativo</span>
+          </div>
+          <p class="text-gray-400 text-xs font-medium uppercase tracking-wider mb-1">MRR</p>
+          <p class="text-3xl font-bold text-white">${fmtCurrency(d.mrr)}</p>
+          <p class="text-gray-500 text-xs mt-2">${d.active_count} clientes recorrentes/ativos</p>
+        </div>
+
+        <div class="stat-card bg-gray-800 rounded-2xl p-5 border border-gray-700 relative overflow-hidden">
+          <div class="absolute top-0 right-0 w-24 h-24 rounded-full opacity-5" style="background:radial-gradient(circle,#06b6d4,transparent);transform:translate(30%,-30%);"></div>
+          <div class="flex items-start justify-between mb-4">
+            <div class="w-10 h-10 rounded-xl flex items-center justify-center" style="background:rgba(6,182,212,0.15);">
+              <svg class="w-5 h-5 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+            </div>
+            <span class="badge" style="background:rgba(6,182,212,0.15);color:#22d3ee;">${d.pipeline_count} pipeline</span>
+          </div>
+          <p class="text-gray-400 text-xs font-medium uppercase tracking-wider mb-1">Clientes Ativos</p>
+          <p class="text-3xl font-bold text-white">${d.active_count}</p>
+          <p class="text-gray-500 text-xs mt-2">${d.pipeline_count} em negociação</p>
+        </div>
+
+        <div class="stat-card bg-gray-800 rounded-2xl p-5 border border-gray-700 relative overflow-hidden">
+          <div class="absolute top-0 right-0 w-24 h-24 rounded-full opacity-5" style="background:radial-gradient(circle,#f59e0b,transparent);transform:translate(30%,-30%);"></div>
+          <div class="flex items-start justify-between mb-4">
+            <div class="w-10 h-10 rounded-xl flex items-center justify-center" style="background:rgba(245,158,11,0.15);">
+              <svg class="w-5 h-5 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
+            </div>
+            <span class="badge" style="background:rgba(245,158,11,0.15);color:#fbbf24;">Em andamento</span>
+          </div>
+          <p class="text-gray-400 text-xs font-medium uppercase tracking-wider mb-1">Total Clientes</p>
+          <p class="text-3xl font-bold text-white">${d.total_clients}</p>
+          <p class="text-gray-500 text-xs mt-2">${d.active_count} ativos · ${d.pipeline_count} pipeline</p>
+        </div>
+
+        <div class="stat-card bg-gray-800 rounded-2xl p-5 border border-gray-700 relative overflow-hidden">
+          <div class="absolute top-0 right-0 w-24 h-24 rounded-full opacity-5" style="background:radial-gradient(circle,#10b981,transparent);transform:translate(30%,-30%);"></div>
+          <div class="flex items-start justify-between mb-4">
+            <div class="w-10 h-10 rounded-xl flex items-center justify-center" style="background:rgba(16,185,129,0.15);">
+              <svg class="w-5 h-5 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/></svg>
+            </div>
+            <span class="badge" style="background:rgba(34,197,94,0.15);color:#4ade80;">Mensal</span>
+          </div>
+          <p class="text-gray-400 text-xs font-medium uppercase tracking-wider mb-1">Ticket Médio</p>
+          <p class="text-3xl font-bold text-white">${fmtCurrency(d.avg_ticket)}</p>
+          <p class="text-gray-500 text-xs mt-2">recorrente mensal</p>
+        </div>
+      `;
+
+      // Update financial summary
+      el('summary-mrr').textContent = fmtCurrency(d.mrr);
+      el('summary-mrr-potential').textContent = fmtCurrency(d.total_mrr_potential);
+      el('summary-pipeline').textContent = fmtCurrency(d.pipeline_value);
+      el('summary-total-clients').textContent = d.total_clients + ' clientes';
+      el('chart-mrr-label').textContent = fmtCurrency(d.mrr);
+      el('goal-progress-bar').style.width = pct + '%';
+      el('goal-pct').textContent = pct + '% atingido';
+      const remaining = goal - d.mrr;
+      el('goal-remaining').textContent = remaining > 0 ? 'Faltam ' + fmtCurrency(remaining) : 'Meta atingida!';
+
+      // Pipeline header
+      el('pipeline-mrr').textContent = fmtCurrency(d.total_mrr_potential) + '/mês';
+    }
+
+    // ─── Render: Kanban ───────────────────────────────────────────────────────
+
+    const STAGE_ORDER = ['lead', 'qualificado', 'proposta', 'negociacao', 'ativo', 'recorrente'];
+
+    function renderKanban(clients) {
+      const board = document.getElementById('kanban-board');
+      const stageMap = {};
+      for (const s of STAGE_ORDER) stageMap[s] = [];
+      for (const c of clients) {
+        if (stageMap[c.stage] !== undefined) stageMap[c.stage].push(c);
+        else stageMap['lead'].push(c);
+      }
+
+      const total = clients.length;
+      el('pipeline-subtitle').textContent = `${total} cliente${total !== 1 ? 's' : ''} em ${STAGE_ORDER.length} etapas do funil`;
+
+      board.innerHTML = STAGE_ORDER.map(stage => {
+        const info = stageInfo(stage);
+        const cards = stageMap[stage];
+        return `
+          <div class="w-52 flex-shrink-0">
+            <div class="flex items-center justify-between mb-3">
+              <div class="flex items-center gap-2">
+                <div class="w-2 h-2 rounded-full" style="background:${info.dot};"></div>
+                <span class="text-xs font-semibold uppercase tracking-wider" style="color:${info.text};">${info.label}</span>
+              </div>
+              <span class="text-xs text-gray-600 bg-gray-800 px-2 py-0.5 rounded-full">${cards.length}</span>
+            </div>
+            <div class="space-y-3">
+              ${cards.length === 0
+                ? `<div class="h-24 border-2 border-dashed border-gray-800 rounded-xl flex items-center justify-center"><p class="text-xs text-gray-700">Vazio</p></div>`
+                : cards.map(c => kanbanCard(c, info)).join('')
+              }
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function kanbanCard(c, info) {
+      const pkgInfo = PACKAGE_COLORS[c.package] || PACKAGE_COLORS.custom;
+      return `
+        <div class="kanban-card bg-gray-800 rounded-xl p-4 border cursor-pointer" style="border-color:${info.dot}33;">
+          <div class="flex items-center gap-2 mb-3">
+            <div class="w-8 h-8 rounded-lg flex items-center justify-center text-xs font-bold text-white flex-shrink-0" style="background:${avatarGradient(c.name)};">${initials(c.name)}</div>
+            <div class="min-w-0">
+              <p class="text-xs font-semibold text-white truncate">${c.name}</p>
+              <p class="text-xs text-gray-500">${c.segment || '—'}</p>
+            </div>
+          </div>
+          <div class="space-y-1.5">
+            <div class="flex justify-between">
+              <span class="text-xs text-gray-500">Pacote</span>
+              <span class="text-xs font-medium" style="color:${pkgInfo.text};">${c.package || '—'}</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-xs text-gray-500">Valor</span>
+              <span class="text-xs font-semibold text-white">${fmtCurrency(c.monthly_value)}/mês</span>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // ─── Render: Clients Table ────────────────────────────────────────────────
+
+    function renderClientsTable(clients) {
+      allClients = clients;
+      const q = document.getElementById('client-search')?.value || '';
+      filterClients(q);
+    }
+
+    function filterClients(q) {
+      const filtered = q
+        ? allClients.filter(c => c.name.toLowerCase().includes(q.toLowerCase()) || (c.segment || '').toLowerCase().includes(q.toLowerCase()))
+        : allClients;
+      const tbody = document.getElementById('clients-table-body');
+      if (!filtered.length) {
+        tbody.innerHTML = '<tr><td colspan="6" class="px-6 py-8 text-center text-gray-600 text-sm">Nenhum cliente encontrado.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = filtered.map(c => clientRow(c)).join('');
+    }
+
+    function clientRow(c) {
+      const info = stageInfo(c.stage);
+      const pkgInfo = PACKAGE_COLORS[c.package] || PACKAGE_COLORS.custom;
+      const channels = (c.channels || '').split(',').filter(Boolean);
+      return `
+        <tr class="table-row">
+          <td class="px-6 py-4">
+            <div class="flex items-center gap-3">
+              <div class="w-9 h-9 rounded-xl flex items-center justify-center text-xs font-bold text-white flex-shrink-0" style="background:${avatarGradient(c.name)};">${initials(c.name)}</div>
+              <div>
+                <p class="text-sm font-semibold text-white">${c.name}</p>
+                <p class="text-xs text-gray-500">${c.segment || '—'}</p>
+              </div>
+            </div>
+          </td>
+          <td class="px-6 py-4">
+            <div class="flex flex-wrap gap-1">
+              ${channels.length ? channels.map(ch => `<span class="badge" style="background:rgba(139,92,246,0.12);color:#a78bfa;">${ch.trim()}</span>`).join('') : '<span class="text-xs text-gray-600">—</span>'}
+            </div>
+          </td>
+          <td class="px-6 py-4">
+            <span class="badge" style="background:${info.badge};color:${info.text};">${info.label}</span>
+          </td>
+          <td class="px-6 py-4">
+            <p class="text-sm font-bold text-white">${fmtCurrency(c.monthly_value)}</p>
+          </td>
+          <td class="px-6 py-4">
+            <span class="badge" style="background:${pkgInfo.bg};color:${pkgInfo.text};">${c.package || '—'}</span>
+          </td>
+          <td class="px-6 py-4">
+            <div class="flex items-center gap-2">
+              <button onclick="openMetricsModal(${c.id}, '${c.name.replace(/'/g, "\\'")}')}" class="action-btn text-xs px-3 py-1.5 rounded-lg font-medium transition-colors" style="background:rgba(16,185,129,0.15);color:#34d399;">Métricas</button>
+              <button onclick="openStageModal(${c.id})" class="action-btn text-xs px-3 py-1.5 rounded-lg font-medium transition-colors" style="background:rgba(139,92,246,0.15);color:#a78bfa;">Etapa</button>
+            </div>
+          </td>
+        </tr>
+      `;
+    }
+
+    // ─── Render: Metrics Section ──────────────────────────────────────────────
+
+    function renderMetricsSection(clients) {
+      const section = document.getElementById('metrics-section');
+      const activeClients = clients.filter(c => ['ativo', 'recorrente'].includes(c.stage));
+
+      if (!activeClients.length) {
+        section.innerHTML = '<p class="text-gray-600 text-sm">Nenhum cliente ativo com métricas.</p>';
+        return;
+      }
+
+      section.innerHTML = activeClients.map(c => {
+        const id = 'mc-' + c.id;
+        return `
+          <div class="metric-card bg-gray-800 rounded-2xl border border-gray-700 overflow-hidden">
+            <button class="w-full flex items-center justify-between px-6 py-4 hover:bg-gray-750 transition-colors" onclick="toggleMetric('${id}')">
+              <div class="flex items-center gap-3">
+                <div class="w-8 h-8 rounded-xl flex items-center justify-center text-xs font-bold text-white" style="background:${avatarGradient(c.name)};">${initials(c.name)}</div>
+                <div class="text-left">
+                  <p class="text-sm font-semibold text-white">${c.name}</p>
+                  <p class="text-xs text-gray-500">${c.channels || '—'}</p>
+                </div>
+              </div>
+              <div class="flex items-center gap-6">
+                <div class="text-right">
+                  <p class="text-xs text-gray-500">Valor/mês</p>
+                  <p class="text-sm font-bold text-white">${fmtCurrency(c.monthly_value)}</p>
+                </div>
+                <div class="text-right">
+                  <p class="text-xs text-gray-500">Etapa</p>
+                  <p class="text-sm font-bold" style="color:${stageInfo(c.stage).text};">${stageInfo(c.stage).label}</p>
+                </div>
+                <svg id="${id}-chevron" class="w-4 h-4 text-gray-500 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+              </div>
+            </button>
+            <div id="${id}-content" class="expandable-content max-h-0">
+              <div class="px-6 pb-6 border-t border-gray-700 pt-5" id="${id}-body">
+                <p class="text-xs text-gray-500">Carregando métricas...</p>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Pre-load metrics for expanded state on click
+      activeClients.forEach(c => {
+        const id = 'mc-' + c.id;
+        const btn = document.querySelector(`button[onclick="toggleMetric('${id}')"]`);
+        if (btn) {
+          btn.addEventListener('click', () => {
+            const content = document.getElementById(id + '-content');
+            const isOpen = content.style.maxHeight && content.style.maxHeight !== '0px';
+            if (!isOpen) loadClientMetrics(c.id, id);
+          }, { once: false });
+        }
+      });
+    }
+
+    async function loadClientMetrics(clientId, id) {
+      const body = document.getElementById(id + '-body');
+      if (!body || body.dataset.loaded) return;
+      try {
+        const metrics = await apiFetch(`/api/metrics/${clientId}`);
+        const latest = metrics[metrics.length - 1];
+        if (!latest) {
+          body.innerHTML = '<p class="text-xs text-gray-500">Sem métricas registradas. Use o botão "Métricas" na tabela para adicionar.</p>';
+        } else {
+          body.innerHTML = `
+            <div class="grid grid-cols-4 gap-4">
+              <div class="bg-gray-900 rounded-xl p-4 text-center">
+                <p class="text-2xl font-bold text-white">${latest.followers?.toLocaleString('pt-BR') || 0}</p>
+                <p class="text-xs text-gray-500 mt-1">Seguidores</p>
+              </div>
+              <div class="bg-gray-900 rounded-xl p-4 text-center">
+                <p class="text-2xl font-bold text-white">${latest.engagement?.toFixed(1) || 0}%</p>
+                <p class="text-xs text-gray-500 mt-1">Engajamento</p>
+              </div>
+              <div class="bg-gray-900 rounded-xl p-4 text-center">
+                <p class="text-2xl font-bold text-white">${latest.posts || 0}</p>
+                <p class="text-xs text-gray-500 mt-1">Posts</p>
+              </div>
+              <div class="bg-gray-900 rounded-xl p-4 text-center">
+                <p class="text-2xl font-bold text-white">${latest.organic_sessions?.toLocaleString('pt-BR') || 0}</p>
+                <p class="text-xs text-gray-500 mt-1">Sessões Org.</p>
+              </div>
+            </div>
+            ${latest.notes ? `<p class="text-xs text-gray-500 mt-3 p-3 rounded-lg" style="background:rgba(139,92,246,0.08);border:1px solid rgba(139,92,246,0.15);">${latest.notes}</p>` : ''}
+            <p class="text-xs text-gray-600 mt-3">Snapshot: ${latest.snapshot_date} · ${metrics.length} registro(s) nos últimos 30 dias</p>
+          `;
+        }
+        body.dataset.loaded = '1';
+      } catch (err) {
+        body.innerHTML = `<p class="text-xs text-red-400">Erro ao carregar métricas: ${err.message}</p>`;
+      }
+    }
+
+    // ─── Render: Alerts ───────────────────────────────────────────────────────
+
+    function renderAlerts(alerts) {
+      const banner = document.getElementById('alerts-banner');
+      const list = document.getElementById('alerts-list');
+      if (!alerts.length) {
+        banner.classList.remove('visible');
+        return;
+      }
+      banner.classList.add('visible');
+      list.innerHTML = alerts.map(a => `
+        <div class="flex items-center justify-between gap-3">
+          <div class="flex items-center gap-2">
+            <svg class="w-4 h-4 text-amber-400 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/></svg>
+            <span class="text-xs text-amber-300">${a.message}</span>
+          </div>
+          <button onclick="resolveAlert(${a.id}, this)" class="text-xs text-gray-500 hover:text-amber-300 flex-shrink-0 transition-colors">Resolver</button>
+        </div>
+      `).join('');
+    }
+
+    async function resolveAlert(id, btn) {
+      try {
+        await apiFetch(`/api/alerts/${id}/resolve`, { method: 'PUT' });
+        btn.closest('div').remove();
+        const remaining = document.getElementById('alerts-list').children;
+        if (!remaining.length) document.getElementById('alerts-banner').classList.remove('visible');
+      } catch (e) { console.error(e); }
+    }
+
+    // ─── Expand/collapse metrics ──────────────────────────────────────────────
+
+    function toggleMetric(id) {
+      const content = document.getElementById(id + '-content');
+      const chevron = document.getElementById(id + '-chevron');
+      const isOpen = content.style.maxHeight && content.style.maxHeight !== '0px';
+      if (isOpen) {
+        content.style.maxHeight = '0px';
+        chevron.style.transform = 'rotate(0deg)';
+      } else {
+        content.style.maxHeight = content.scrollHeight + 500 + 'px';
+        chevron.style.transform = 'rotate(180deg)';
+        setTimeout(() => { content.style.maxHeight = content.scrollHeight + 'px'; }, 600);
+      }
+    }
+
+    // ─── Modals ───────────────────────────────────────────────────────────────
+
+    function openModal(name) {
+      document.getElementById('modal-' + name).classList.add('open');
+    }
+    function closeModal(name) {
+      document.getElementById('modal-' + name).classList.remove('open');
+    }
+
+    function openMetricsModal(clientId, clientName) {
+      document.getElementById('metrics-client-id').value = clientId;
+      document.getElementById('metrics-client-name').textContent = clientName;
+      document.getElementById('form-metrics').reset();
+      document.getElementById('metrics-error').classList.add('hidden');
+      openModal('metrics');
+    }
+
+    async function openStageModal(clientId) {
+      const stage = prompt('Nova etapa (lead, qualificado, proposta, negociacao, ativo, recorrente):');
+      if (!stage) return;
+      try {
+        await apiFetch(`/api/clients/${clientId}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ stage }),
+        });
+        await refreshAll();
+      } catch (err) {
+        alert('Erro: ' + err.message);
+      }
+    }
+
+    async function submitNewClient(e) {
+      e.preventDefault();
+      const errEl = document.getElementById('form-error');
+      const btn = document.getElementById('btn-submit-client');
+      errEl.classList.add('hidden');
+      btn.textContent = 'Salvando...';
+      btn.disabled = true;
+      try {
+        const form = e.target;
+        const body = {
+          name: form.name.value,
+          segment: form.segment.value,
+          package: form.package.value,
+          monthly_value: form.monthly_value.value || 0,
+          stage: form.stage.value,
+          channels: form.channels.value,
+          notes: form.notes.value,
+        };
+        await apiFetch('/api/clients', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        });
+        closeModal('new-client');
+        form.reset();
+        await refreshAll();
+      } catch (err) {
+        errEl.textContent = err.message;
+        errEl.classList.remove('hidden');
+      } finally {
+        btn.textContent = 'Criar Cliente';
+        btn.disabled = false;
+      }
+    }
+
+    async function submitMetrics(e) {
+      e.preventDefault();
+      const errEl = document.getElementById('metrics-error');
+      errEl.classList.add('hidden');
+      const clientId = document.getElementById('metrics-client-id').value;
+      try {
+        const form = e.target;
+        const body = {
+          followers: form.followers.value || 0,
+          reach: form.reach.value || 0,
+          engagement: form.engagement.value || 0,
+          roas: form.roas.value || 0,
+          posts: form.posts.value || 0,
+          stories: form.stories.value || 0,
+          organic_sessions: form.organic_sessions.value || 0,
+          notes: form.notes.value,
+        };
+        await apiFetch(`/api/metrics/${clientId}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        });
+        closeModal('metrics');
+        form.reset();
+        // Reset loaded state for this client's metric card
+        const metricBody = document.getElementById('mc-' + clientId + '-body');
+        if (metricBody) { delete metricBody.dataset.loaded; }
+        await refreshAll();
+      } catch (err) {
+        errEl.textContent = err.message;
+        errEl.classList.remove('hidden');
+      }
+    }
+
+    // ─── Main refresh ─────────────────────────────────────────────────────────
+
+    function el(id) { return document.getElementById(id); }
+
+    async function refreshAll() {
+      try {
+        const [dashboard, clients, alerts] = await Promise.all([
+          apiFetch('/api/dashboard'),
+          apiFetch('/api/clients'),
+          apiFetch('/api/alerts'),
+        ]);
+
+        renderStats(dashboard);
+        renderKanban(clients);
+        renderClientsTable(clients);
+        renderMetricsSection(clients);
+        renderAlerts(alerts);
+
+        el('last-refresh').textContent = 'Atualizado ' + new Date().toLocaleTimeString('pt-BR');
+        el('api-status-dot').style.background = '#22c55e';
+        el('api-status-text').textContent = 'API online';
+        el('api-status-text').style.color = '#4ade80';
+      } catch (err) {
+        console.error('Refresh error:', err);
+        el('last-refresh').textContent = 'Erro ao atualizar';
+        el('api-status-dot').style.background = '#ef4444';
+        el('api-status-text').textContent = 'API offline';
+        el('api-status-text').style.color = '#f87171';
+      }
+    }
+
+    // ─── Init ─────────────────────────────────────────────────────────────────
+
+    refreshAll();
+    setInterval(refreshAll, 30000);
+
+    document.querySelectorAll('.sidebar-link').forEach(link => {
+      link.addEventListener('click', function() {
+        document.querySelectorAll('.sidebar-link').forEach(l => l.classList.remove('active'));
+        this.classList.add('active');
+      });
+    });
+
+    window.addEventListener('load', () => {
+      document.querySelectorAll('.progress-fill').forEach(bar => {
+        const w = bar.style.width;
+        bar.style.width = '0%';
+        setTimeout(() => { bar.style.width = w; }, 200);
+      });
+    });
+  </script>
+
+</body>
+</html>

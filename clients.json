@@ -1,0 +1,136 @@
+{
+  "clients": [
+    {
+      "id": "galego-barbearia",
+      "name": "Galego Barbearia",
+      "segment": "Barbearia",
+      "contact": "Galego",
+      "whatsapp": "",
+      "package": "starter",
+      "monthly_value": 997,
+      "stage": "recorrente",
+      "start_date": "2026-05-01",
+      "services": ["social_media", "instagram"],
+      "metrics": {
+        "followers": 1240,
+        "followers_growth": 18.5,
+        "engagement_rate": 4.2,
+        "posts_this_month": 12,
+        "stories_this_month": 24
+      },
+      "next_delivery": "2026-06-30",
+      "notes": "Cliente satisfeito, aberto a upsell de tráfego pago",
+      "agent_assigned": "social-media-strategist"
+    },
+    {
+      "id": "coliseu-closefit",
+      "name": "Coliseu Closefit",
+      "segment": "Academia / Fitness",
+      "contact": "Diretor Comercial",
+      "whatsapp": "",
+      "package": "growth",
+      "monthly_value": 1997,
+      "stage": "proposta",
+      "start_date": null,
+      "services": ["social_media", "instagram", "trafego_pago", "google_ads"],
+      "metrics": {
+        "followers": null,
+        "followers_growth": null,
+        "engagement_rate": null,
+        "posts_this_month": null,
+        "stories_this_month": null,
+        "roas": null
+      },
+      "next_delivery": null,
+      "notes": "Proposta enviada, aguardando aprovação. Alto potencial de fechamento.",
+      "agent_assigned": null
+    },
+    {
+      "id": "odonto-talita",
+      "name": "Odonto Talita",
+      "segment": "Odontologia",
+      "contact": "Talita",
+      "whatsapp": "",
+      "package": "site_seo",
+      "monthly_value": 500,
+      "one_time_value": 1500,
+      "stage": "recorrente",
+      "start_date": "2026-04-15",
+      "services": ["website", "seo", "google_meu_negocio"],
+      "metrics": {
+        "followers": 890,
+        "followers_growth": 8.3,
+        "engagement_rate": 3.1,
+        "posts_this_month": 8,
+        "stories_this_month": 16,
+        "organic_sessions": 340,
+        "sessions_growth": 22.4
+      },
+      "next_delivery": "2026-06-28",
+      "notes": "Site entregue. Manutenção mensal + SEO em andamento.",
+      "agent_assigned": "seo-specialist"
+    },
+    {
+      "id": "techflow-solutions",
+      "name": "TechFlow Solutions",
+      "segment": "Tecnologia / SaaS",
+      "contact": "CEO",
+      "whatsapp": "",
+      "package": "premium",
+      "monthly_value": 3497,
+      "stage": "lead",
+      "start_date": null,
+      "services": ["social_media", "linkedin", "trafego_pago", "conteudo"],
+      "metrics": {
+        "followers": null,
+        "followers_growth": null,
+        "engagement_rate": null,
+        "posts_this_month": null,
+        "stories_this_month": null
+      },
+      "next_delivery": null,
+      "notes": "Lead quente via indicação. Reunião de diagnóstico agendada.",
+      "agent_assigned": null
+    },
+    {
+      "id": "padaria-dona-rosa",
+      "name": "Padaria Dona Rosa",
+      "segment": "Alimentação / Varejo",
+      "contact": "Dona Rosa",
+      "whatsapp": "",
+      "package": "starter",
+      "monthly_value": 997,
+      "stage": "qualificado",
+      "start_date": null,
+      "services": ["social_media", "instagram", "whatsapp_marketing"],
+      "metrics": {
+        "followers": null,
+        "followers_growth": null,
+        "engagement_rate": null,
+        "posts_this_month": null,
+        "stories_this_month": null
+      },
+      "next_delivery": null,
+      "notes": "Qualificado. Aguardando proposta formal. Orçamento limitado.",
+      "agent_assigned": null
+    }
+  ],
+  "agency": {
+    "name": "Agência IA",
+    "owner": "Pedro",
+    "mrr": 3994,
+    "mrr_growth": 32.5,
+    "active_clients": 3,
+    "pipeline_clients": 2,
+    "projects_in_progress": 5,
+    "avg_ticket": 1498,
+    "mrr_history": [
+      { "month": "Jan", "value": 997 },
+      { "month": "Fev", "value": 997 },
+      { "month": "Mar", "value": 1497 },
+      { "month": "Abr", "value": 2497 },
+      { "month": "Mai", "value": 3497 },
+      { "month": "Jun", "value": 3994 }
+    ]
+  }
+}
